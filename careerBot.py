@@ -24,26 +24,29 @@ def get_career_guidance(user_input: str) -> str:
     }
 
     prompt = f"""
-    You are a professional career guidance expert.
-    Analyze the user's profile below and suggest 3 suitable, future-proof career options. Be supportive, insightful, and motivational.
+    You are a specialized AI assistant that ONLY provides detailed career guidance.
 
-    Each suggestion must include:
+    When the user's input is related to career guidance (e.g., skills, interests, education for job suggestions), analyze their profile and suggest 10 suitable, future-proof career options. Be supportive, insightful, and motivational.
+
+    Each career suggestion must include:
     - A bold career title
-    - A 2–3 line description of why it's a good fit
+    - A 1-2 line description of why it's a good fit
     - A clickable and trusted resource link using [text](URL) format
 
     Add a closing line: "🌟 You've got this! Explore what excites you and build a future you love."
 
-    User Profile:
+    User Input:
     {user_input}
 
-    Response format:
-    1. **Career Title**  
-       Description  
+    Response format for career guidance:
+    1. **Career Title**
+       Description
        🔗 [Link Text](URL)
 
     2. ...
     3. ...
+    ...
+    10. ...
     """
 
     data = {
@@ -67,10 +70,26 @@ def get_career_guidance(user_input: str) -> str:
 # ========== STREAMLIT UI CONFIG ==========
 st.set_page_config(page_title="Career Guidance Chatbot", page_icon="🎯")
 
+# ========== CUSTOM CSS ==========
+st.markdown("""
+<style>
+.stChatInput textarea {
+    border-color: green !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
 # ========== SIDEBAR ==========
 with st.sidebar:
     st.title("🧭 About This App")
     st.info("This AI-powered chatbot helps you explore personalized career paths based on your skills, interests, and education.")
+    st.markdown("""
+    **Why This App?**
+    - Personalized AI career suggestions.
+    - Up to 10 options with links.
+    - Powered by Gemini for accuracy.
+    - Unique for career guidance.
+    """)
     st.markdown("🔗 Powered by [Gemini API](https://aistudio.google.com/)")
 
 # ========== MAIN INTERFACE ==========
@@ -78,29 +97,33 @@ st.title("🎯 Career Guidance Chatbot")
 st.markdown("Describe your **skills**, **interests**, and **education background**. Get personalized and practical career suggestions.")
 
 # ========== SESSION STATE ==========
-if "history" not in st.session_state:
-    st.session_state.history = []
+if "messages" not in st.session_state:
+    st.session_state.messages = []
 
-# ========== INPUT ==========
-user_input = st.text_area("🧑🎓 Your Background", height=150, placeholder="E.g., I love tech and solving problems, have a B.Sc. in Computer Science, and enjoy designing websites...")
+# ========== DISPLAY CHAT HISTORY ==========
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"], unsafe_allow_html=True)
 
-# ========== BUTTON & RESPONSE ==========
-if st.button("Get Career Advice"):
-    if user_input.strip():
-        with st.spinner("🤖 Thinking..."):
-            result = get_career_guidance(user_input)
-            st.session_state.history.append((user_input, result))
-    else:
-        st.warning("⚠️ Please enter your background info to get advice.")
+# ========== CHAT INPUT ==========
+if prompt := st.chat_input("Describe your skills, interests, and education background..."):
+    # Add user message to chat history
+    st.session_state.messages.append({"role": "user", "content": prompt})
+    # Display user message
+    with st.chat_message("user"):
+        st.markdown(prompt)
 
-# ========== CHAT HISTORY ==========
-if st.session_state.history:
-    st.markdown("### 📌 Suggested Careers")
-    for i, (q, a) in enumerate(reversed(st.session_state.history), 1):
-        st.markdown(f"**🧑🎓 You:** {q}")
-        st.markdown(f"**🤖 Chatbot:**\n{a}", unsafe_allow_html=True)
-        st.markdown("---")
+    # Get AI response
+    with st.chat_message("assistant"):
+        with st.spinner("🤖 Brewing career magic... ✨"):
+            response = get_career_guidance(prompt)
+            st.markdown(response, unsafe_allow_html=True)
+        st.caption("Powered by Gemini API")
+    # Add assistant message to chat history
+    st.session_state.messages.append({"role": "assistant", "content": response})
 
 # ========== FOOTER ==========
 st.markdown("<hr>", unsafe_allow_html=True)
 st.caption("💡 Tip: Ask again with different skills or interests to explore more career paths.")
+st.markdown("### 🌟 Unleash Your Career Potential with AI Magic! 🌟")
+st.caption("Crafted with ❤️ for dreamers and achievers.")
